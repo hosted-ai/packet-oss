@@ -71,21 +71,12 @@ export function rateLimit(
   };
 }
 
-// Get client IP from request
-// Prioritizes X-Real-IP (set by nginx from actual client) over X-Forwarded-For
-// to prevent IP spoofing via X-Forwarded-For header manipulation
-export function getClientIp(request: Request): string {
-  // X-Real-IP is set by nginx from the actual connecting client
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) {
-    return realIp.trim();
-  }
-
-  // Fallback to X-Forwarded-For (take first IP, which should be the client)
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0].trim();
-  }
-
-  return "unknown";
+// Get the client IP as seen by our reverse proxy.
+// Apache and nginx APPEND the connecting address to X-Forwarded-For, so only the
+// last entry is trustworthy; everything before it, and X-Real-IP (which our
+// proxies don't set), is whatever the client sent.
+// Behind a CDN the last entry is the CDN's address unless the proxy restores the
+// real one (mod_remoteip / ngx_http_realip_module) - see README.
+export function getClientIp(request: { headers: Pick<Headers, "get"> }): string {
+  return request.headers.get("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
 }

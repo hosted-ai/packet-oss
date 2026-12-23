@@ -17,6 +17,7 @@
 import { getSetting } from "./settings";
 import { prisma } from "./prisma";
 import { DEFAULT_EMBARGOED_COUNTRIES } from "./countries";
+import { getClientIp } from "./ratelimit";
 
 // Single source of truth lives in countries.ts (client-safe); re-export here for
 // server callers (platform-settings, etc.). Seeds the DB on first enable; not
@@ -122,17 +123,6 @@ function logEmbargoEvent(data: {
   });
 }
 
-/**
- * Extract client IP from request (same logic as ratelimit.ts).
- */
-function getIp(request: { headers: { get(name: string): string | null } }): string {
-  return (
-    request.headers.get("x-real-ip") ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "unknown"
-  );
-}
-
 export interface EmbargoResult {
   blocked: boolean;
   country: string | null;
@@ -152,7 +142,7 @@ export async function embargoCheck(
   email?: string,
 ): Promise<EmbargoResult> {
   const country = getCountryFromRequest(request);
-  const ip = getIp(request);
+  const ip = getClientIp(request);
   const userAgent = request.headers.get("user-agent") || undefined;
 
   // No country header — allow through (local dev, health checks, LB probes)

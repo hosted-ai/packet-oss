@@ -84,10 +84,23 @@ export async function findRecipeByName(name: string): Promise<number | null> {
 // --- Recipe Compression ---
 
 /**
+ * Recipe slugs end up in shell commands and file paths, so allow only letters,
+ * numbers, dots, dashes and underscores. The first character must be
+ * alphanumeric, which rules out "..", and names that look like CLI flags.
+ */
+export function isValidRecipeSlug(slug: unknown): slug is string {
+  return typeof slug === "string" && /^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(slug);
+}
+
+/**
  * Compress a recipe directory into a tar.gz archive.
  * Returns the path to the archive file.
  */
 export function compressRecipe(slug: string): { archivePath: string; fileSize: number; tmpDir: string } {
+  if (!isValidRecipeSlug(slug)) {
+    throw new Error("Invalid recipe name");
+  }
+
   const repoRoot = process.cwd();
   const recipePath = path.join(repoRoot, "recipes", "packet_recipes", slug);
 

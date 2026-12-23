@@ -107,6 +107,22 @@ async function handleOSSPasswordLogin(
     );
   }
 
+  // Per-account limit, so rotating IPs doesn't buy more guesses. Applied before
+  // the account lookup so a 429 doesn't reveal which emails are admins.
+  // ponytail: anyone can lock an account out for the window; add a CAPTCHA or
+  // trusted-device bypass if that gets abused.
+  const accountLimit = rateLimit(`admin-auth-account:${email.toLowerCase()}`, {
+    maxRequests: 5,
+    windowMs: 15 * 60 * 1000, // 15 minutes, same as 2FA
+  });
+  if (!accountLimit.success) {
+    logLoginAttempt({ email, success: false, ip, method: "password", reason: "rate-limited", userAgent });
+    return NextResponse.json(
+      { error: "Too many login attempts. Please try again later." },
+      { status: 429 }
+    );
+  }
+
   // Check if admin exists
   if (!isAdmin(email)) {
     console.log(`[OSS Auth] Login attempt for non-admin: ${email}, IP: ${ip}`);

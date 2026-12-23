@@ -204,6 +204,10 @@ location / {
 A CDN or proxy in front of the server (Cloudflare, a load balancer) must allow WebSockets too.
 Cloudflare does by default; check it is not turned off under Network → WebSockets.
 
+Login rate limits use the last address in `X-Forwarded-For`, the one your proxy adds. Behind a CDN that
+is the CDN's address, so visitors share limits. Restore the real client IP in the proxy, trusting only
+the CDN's ranges: `mod_remoteip` on Apache, or `set_real_ip_from` and `real_ip_header` on nginx.
+
 To check the route, run this from outside the server. A working route answers `101 Switching Protocols`;
 a missing route answers from the dashboard instead (usually `404`):
 
