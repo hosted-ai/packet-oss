@@ -99,6 +99,16 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "App not found" }, { status: 404 });
       }
 
+      if (recipeSlug) {
+        const { isValidRecipeSlug } = await import("@/lib/hostedai/recipes");
+        if (!isValidRecipeSlug(recipeSlug)) {
+          return NextResponse.json(
+            { error: "Recipe name may only contain letters, numbers, dots, dashes and underscores, and must start with a letter or number" },
+            { status: 400 }
+          );
+        }
+      }
+
       // Validate productId if provided
       if (productId) {
         const product = await prisma.gpuProduct.findUnique({

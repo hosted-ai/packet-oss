@@ -20,6 +20,7 @@ vi.mock("@/lib/hostedai/default-policies", () => ({ getDefaultPolicies: h.getDef
 vi.mock("@/lib/gpuaas-admin/client", () => ({ getAdminCredentials: h.getAdminCredentials }));
 
 import {
+  compressRecipe,
   listRecipes,
   findRecipeByName,
   createAppService,
@@ -168,4 +169,13 @@ describe("deleteAppService", () => {
     await deleteAppService("svc-del");
     expect(h.hostedaiRequest).toHaveBeenCalledWith("DELETE", "/service/svc-del");
   });
+});
+
+describe("compressRecipe — slug validation", () => {
+  it.each(["$(touch pwned)/../ollama", "`id`", 'a"; id; "', "../ollama", "..", ".", "-rf", "ollama\n", ""])(
+    "rejects %j",
+    (slug) => {
+      expect(() => compressRecipe(slug)).toThrow("Invalid recipe name");
+    },
+  );
 });

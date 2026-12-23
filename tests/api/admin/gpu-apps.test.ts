@@ -67,7 +67,8 @@ vi.mock("@/lib/scenarios", () => ({
   unassignAppService: mockUnassignAppService,
   getAppsScenarioId: mockGetAppsScenarioId,
 }));
-vi.mock("@/lib/hostedai/recipes", () => ({
+vi.mock("@/lib/hostedai/recipes", async (importOriginal) => ({
+  isValidRecipeSlug: (await importOriginal<typeof import("@/lib/hostedai/recipes")>()).isValidRecipeSlug,
   findRecipeByName: mockFindRecipeByName,
   uploadRecipe: mockUploadRecipe,
   createAppService: mockCreateAppService,
@@ -303,5 +304,20 @@ describe("POST /api/admin/gpu-apps — dispatch", () => {
     const data = await res.json();
     expect(res.status).toBe(400);
     expect(data.error).toBe("Invalid action");
+  });
+});
+
+describe("POST update — recipeSlug validation", () => {
+  it("rejects shell metacharacters without saving", async () => {
+    mockAppFindUnique.mockResolvedValue({ id: "app-1", slug: "ollama" });
+    const res = await POST(makePost({ action: "update", id: "app-1", recipeSlug: "$(id)/../ollama" }));
+    expect(res.status).toBe(400);
+    expect(mockAppUpdate).not.toHaveBeenCalled();
+  });
+
+  it("accepts a normal recipe name", async () => {
+    mockAppFindUnique.mockResolvedValue({ id: "app-1", slug: "ollama" });
+    const res = await POST(makePost({ action: "update", id: "app-1", recipeSlug: "vllm-v1-tinyllama" }));
+    expect(res.status).toBe(200);
   });
 });

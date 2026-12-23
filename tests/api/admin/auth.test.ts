@@ -294,6 +294,17 @@ describe("POST /api/admin/auth — OSS password login", () => {
     expect((await res.json()).error).toBe("Email and password are required");
   });
 
+  it("limits password guesses per account, regardless of IP or email case", async () => {
+    mockRateLimit.mockImplementation((key: string) => ({
+      success: key !== `admin-auth-account:${ADMIN_EMAIL}`,
+    }));
+
+    const res = await POST(makePost({ email: ADMIN_EMAIL.toUpperCase(), password: "whatever1" }));
+
+    expect(res.status).toBe(429);
+    expect(mockVerifyAdminPassword).not.toHaveBeenCalled();
+  });
+
   it("returns the same generic 401 for an unknown email", async () => {
     mockIsAdmin.mockReturnValue(false);
 
